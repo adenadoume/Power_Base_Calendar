@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Location Calendar</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+  --athens: #4f8ef7; --athens-dim: rgba(79,142,247,0.13);
+  --paleros: #34d399; --paleros-dim: rgba(52,211,153,0.13);
+  --text: #e2e8f0; --text-dim: #64748b; --text-mid: #94a3b8;
+  --radius: 12px; --gold: #f59e0b;
+}
+body { background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif; min-height:100vh; padding:24px 16px; }
+header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:12px; }
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-icon { width:36px;height:36px;background:linear-gradient(135deg,var(--athens),var(--paleros));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px; }
+h1 { font-size:18px;font-weight:700; } h1 span{color:var(--text-dim);font-weight:400;}
+.legend{display:flex;gap:18px;flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-mid);font-weight:500;}
+.legend-dot{width:9px;height:9px;border-radius:50%;}
+.month-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:20px;}
+.month-title{font-size:20px;font-weight:700;min-width:200px;text-align:center;}
+.arrow-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-mid);border-radius:8px;width:34px;height:34px;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.arrow-btn:hover{background:var(--surface2);color:var(--text);}
+.calendar-grid{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+.day-headers{display:grid;grid-template-columns:repeat(7,1fr);background:var(--surface2);border-bottom:1px solid var(--border);}
+.day-header{text-align:center;padding:10px 4px;font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--text-dim);text-transform:uppercase;}
+.day-header.wknd{color:var(--text-mid);}
+.days-grid{display:grid;grid-template-columns:repeat(7,1fr);}
+.day-cell{min-height:76px;padding:8px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:4px;}
+.day-cell:nth-child(7n){border-right:none;}
+.day-cell.other{opacity:.22;}
+.day-num{font-size:13px;font-weight:600;color:var(--text-mid);width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;}
+.day-cell.today .day-num{background:var(--gold);color:#0f1117;font-weight:800;}
+.day-cell.ath{background:var(--athens-dim);} .day-cell.ath .day-num{color:var(--athens);}
+.day-cell.pal{background:var(--paleros-dim);} .day-cell.pal .day-num{color:var(--paleros);}
+.day-badge{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;text-transform:uppercase;width:fit-content;}
+.ba{background:rgba(79,142,247,.18);color:var(--athens);} .bp{background:rgba(52,211,153,.18);color:var(--paleros);}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.ctrl-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+.ctrl-card.ac{border-color:rgba(79,142,247,.35);} .ctrl-card.pc{border-color:rgba(52,211,153,.35);}
+.ctrl-label{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-mid);margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.ctrl-label .dot{width:8px;height:8px;border-radius:50%;}
+.week-list{display:flex;flex-direction:column;gap:7px;}
+.week-row{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;gap:8px;}
+.wk-left{display:flex;flex-direction:column;gap:2px;}
+.wk-name{font-size:12px;font-weight:600;color:var(--text);}
+.wk-dates{font-size:11px;color:var(--text-dim);}
+.wk-acts{display:flex;gap:5px;flex-shrink:0;}
+.wb{background:none;border:1px solid var(--border);color:var(--text-dim);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;transition:all .15s;font-weight:600;}
+.wb:hover{border-color:var(--text-mid);color:var(--text);}
+.wb.sa{color:var(--athens);border-color:rgba(79,142,247,.4);} .wb.sa:hover{background:var(--athens-dim);}
+.wb.sp{color:var(--paleros);border-color:rgba(52,211,153,.4);} .wb.sp:hover{background:var(--paleros-dim);}
+.wb.rm{color:#ef4444;border-color:rgba(239,68,68,.3);} .wb.rm:hover{background:rgba(239,68,68,.1);border-color:#ef4444;}
+.add-btn{background:none;border:1px dashed var(--border);color:var(--text-dim);border-radius:8px;padding:7px;font-size:12px;cursor:pointer;width:100%;margin-top:8px;transition:all .15s;font-weight:500;}
+.add-btn:hover{border-color:var(--text-mid);color:var(--text);}
+.status{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;}
+.si{display:flex;align-items:center;gap:7px;} .si .dot{width:8px;height:8px;border-radius:50%;}
+.sv{font-weight:600;} .sl{color:var(--text-dim);} .sep{color:var(--border);}
+@media(max-width:560px){.controls{grid-template-columns:1fr;}.day-cell{min-height:52px;padding:5px;}.day-badge{display:none;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+	<div class="logo-icon">📍</div>
+	<div><h1>Location <span>Calendar</span></h1></div>
+  </div>
+  <div class="legend">
+	<div class="legend-item"><div class="legend-dot" style="background:var(--athens)"></div>Athens</div>
+	<div class="legend-item"><div class="legend-dot" style="background:var(--paleros)"></div>Paleros</div>
+	<div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>Today</div>
+  </div>
+</header>
+<div class="month-nav">
+  <button class="arrow-btn" onclick="chM(-1)">‹</button>
+  <div class="month-title" id="mt"></div>
+  <button class="arrow-btn" onclick="chM(1)">›</button>
+</div>
+<div class="calendar-grid">
+  <div class="day-headers">
+	<div class="day-header">Mon</div><div class="day-header">Tue</div><div class="day-header">Wed</div>
+	<div class="day-header">Thu</div><div class="day-header">Fri</div>
+	<div class="day-header wknd">Sat</div><div class="day-header wknd">Sun</div>
+  </div>
+  <div class="days-grid" id="dg"></div>
+</div>
+<div class="controls">
+  <div class="ctrl-card ac">
+	<div class="ctrl-label"><div class="dot" style="background:var(--athens)"></div>Athens Weeks</div>
+	<div class="week-list" id="aw"></div>
+	<button class="add-btn" onclick="addW('a')">+ Add Athens week</button>
+  </div>
+  <div class="ctrl-card pc">
+	<div class="ctrl-label"><div class="dot" style="background:var(--paleros)"></div>Paleros Weeks</div>
+	<div class="week-list" id="pw"></div>
+	<button class="add-btn" onclick="addW('p')">+ Add Paleros week</button>
+  </div>
+</div>
+<div class="status" id="sb"></div>
+<script>
+const T=new Date();T.setHours(0,0,0,0);
+let vY=T.getFullYear(),vM=T.getMonth();
+function mon(d){const r=new Date(d),dy=r.getDay(),df=dy===0?-6:1-dy;r.setDate(r.getDate()+df);r.setHours(0,0,0,0);return r;}
+function add(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r;}
+function fmt(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});}
+function dk(d){return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();}
+function wkD(m){const s=new Set();for(let i=0;i<7;i++)s.add(dk(add(m,i)));return s;}
+function marks(){const a=new Set(),p=new Set();AW.forEach(w=>wkD(w.s).forEach(k=>a.add(k)));PW.forEach(w=>wkD(w.s).forEach(k=>p.add(k)));return{a,p};}
+const tm=mon(T);
+let AW=[{s:new Date(tm)}],PW=[{s:add(tm,7)},{s:add(tm,14)}];
+function render(){
+  const{a,p}=marks();
+  document.getElementById('mt').textContent=new Date(vY,vM,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const g=document.getElementById('dg');g.innerHTML='';
+  const fd=new Date(vY,vM,1);let off=fd.getDay();off=off===0?6:off-1;
+  const dim=new Date(vY,vM+1,0).getDate(),pdim=new Date(vY,vM,0).getDate();
+  const tot=Math.ceil((off+dim)/7)*7;
+  for(let i=0;i<tot;i++){
+	const c=document.createElement('div');c.className='day-cell';
+	let cd;
+	if(i<off){cd=new Date(vY,vM-1,pdim-off+i+1);c.classList.add('other');}
+	else if(i>=off+dim){cd=new Date(vY,vM+1,i-off-dim+1);c.classList.add('other');}
+	else{cd=new Date(vY,vM,i-off+1);}
+	const k=dk(cd),ia=a.has(k),ip=p.has(k),it=k===dk(T);
+	if(ia)c.classList.add('ath');if(ip)c.classList.add('pal');if(it)c.classList.add('today');
+	const n=document.createElement('div');n.className='day-num';n.textContent=cd.getDate();c.appendChild(n);
+	if(!c.classList.contains('other')){
+	  if(ia){const b=document.createElement('div');b.className='day-badge ba';b.textContent='ATH';c.appendChild(b);}
+	  if(ip){const b=document.createElement('div');b.className='day-badge bp';b.textContent='PAL';c.appendChild(b);}
+	}
+	g.appendChild(c);
+  }
+  rLists();rStatus();
+}
+function rLists(){rL('aw',AW,'a');rL('pw',PW,'p');}
+function rL(cid,weeks,type){
+  const c=document.getElementById(cid);c.innerHTML='';
+  if(!weeks.length){c.innerHTML='<div style="color:var(--text-dim);font-size:12px;padding:4px 0">No weeks set</div>';return;}
+  weeks.forEach((w,i)=>{
+	const end=add(w.s,6);
+	const row=document.createElement('div');row.className='week-row';
+	const lf=document.createElement('div');lf.className='wk-left';
+	const nm=document.createElement('div');nm.className='wk-name';nm.textContent='Week '+(i+1);
+	const dt=document.createElement('div');dt.className='wk-dates';dt.textContent=fmt(w.s)+' – '+fmt(end);
+	lf.append(nm,dt);
+	const ac=document.createElement('div');ac.className='wk-acts';
+	const bk=document.createElement('button');bk.className='wb';bk.textContent='←';bk.title='Shift back';
+	bk.onclick=()=>{weeks[i].s=add(weeks[i].s,-7);render();};
+	const fw=document.createElement('button');fw.className='wb';fw.textContent='→';fw.title='Shift forward';
+	fw.onclick=()=>{weeks[i].s=add(weeks[i].s,7);render();};
+	const sw=document.createElement('button');sw.className='wb '+(type==='a'?'sp':'sa');
+	sw.textContent=type==='a'?'→ PAL':'→ ATH';
+	sw.onclick=()=>{const src=type==='a'?AW:PW,dst=type==='a'?PW:AW;const[wk]=src.splice(i,1);dst.push(wk);dst.sort((a,b)=>a.s-b.s);render();};
+	const rm=document.createElement('button');rm.className='wb rm';rm.textContent='✕';
+	rm.onclick=()=>{(type==='a'?AW:PW).splice(i,1);render();};
+	ac.append(bk,fw,sw,rm);row.append(lf,ac);c.appendChild(row);
+  });
+}
+function addW(type){
+  const arr=type==='a'?AW:PW;
+  arr.push({s:arr.length?add(arr[arr.length-1].s,7):mon(T)});render();
+}
+function rStatus(){
+  const{a,p}=marks(),sb=document.getElementById('sb'),tk=dk(T);
+  const ia=a.has(tk),ip=p.has(tk);
+  const loc=ia&&ip?'Both 📍🌊':ia?'📍 Athens':ip?'🌊 Paleros':'—';
+  const dot=ia?'var(--athens)':ip?'var(--paleros)':'var(--text-dim)';
+  let nx=null,nt=null;
+  for(let i=1;i<=90;i++){const d=add(T,i),k=dk(d);if(a.has(k)!==ia||p.has(k)!==ip){nx=d;nt=a.has(k)?'Athens':p.has(k)?'Paleros':'—';break;}}
+  sb.innerHTML=`
+	<div class="si"><div class="dot" style="background:${dot}"></div><span class="sl">Today:</span><span class="sv">${loc}</span></div>
+	<div class="sep">·</div><div class="si"><span class="sl">ATH weeks:</span><span class="sv">${AW.length}</span></div>
+	<div class="sep">·</div><div class="si"><span class="sl">PAL weeks:</span><span class="sv">${PW.length}</span></div>
+	${nx?`<div class="sep">·</div><div class="si"><span class="sl">Next switch:</span><span class="sv">${fmt(nx)} → ${nt}</span></div>`:''}
+  `;
+}
+function chM(d){vM+=d;if(vM>11){vM=0;vY++;}if(vM<0){vM=11;vY--;}render();}
+render();
+</script>
+</body>
+</html>
